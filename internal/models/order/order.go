@@ -15,16 +15,20 @@ import (
 	"github.com/google/uuid"
 )
 
+// Status представляет статус жизненного цикла заказа.
 type Status string
 
+// StatusCreated — начальный статус только что созданного заказа.
 const StatusCreated Status = "created"
 
+// Допустимые ограничения на параметры позиции и заказа.
 const (
 	MaxQty        int   = 10000
 	MaxPriceCents int64 = 100 * 5 * 1_000_000
 	MaxItems      int   = 1_000_000
 )
 
+// Ошибки валидации доменной модели заказа.
 var (
 	ErrValidation      = errors.New("validation failed")
 	ErrInvalidQty      = fmt.Errorf("%w: negative or zero quantity", ErrValidation)
@@ -37,20 +41,24 @@ var (
 	ErrTooManyItems    = fmt.Errorf("%w: too many items in the order, max %d", ErrValidation, MaxItems)
 )
 
+// Item описывает одну товарную позицию в заказе.
 type Item struct {
 	sku        string
 	qty        int
 	priceCents int64
 }
 
+// PriceCents возвращает цену одной единицы позиции в центах/копейках.
 func (i Item) PriceCents() int64 {
 	return i.priceCents
 }
 
+// Qty возвращает количество единиц товара в позиции.
 func (i Item) Qty() int {
 	return i.qty
 }
 
+// SKU возвращает артикул товара.
 func (i Item) SKU() string {
 	return i.sku
 }
@@ -74,6 +82,7 @@ func (i Item) validate() error {
 	return nil
 }
 
+// Order представляет доменную сущность заказа с набором валидных позиций.
 type Order struct {
 	id         uuid.UUID
 	customerID string
@@ -82,26 +91,32 @@ type Order struct {
 	createdAt  time.Time
 }
 
+// ID возвращает уникальный идентификатор заказа.
 func (o *Order) ID() uuid.UUID {
 	return o.id
 }
 
+// Items возвращает копию среза позиций заказа для защиты от внешней мутации.
 func (o *Order) Items() []Item {
 	return slices.Clone(o.items)
 }
 
+// CustomerID возвращает идентификатор клиента.
 func (o *Order) CustomerID() string {
 	return o.customerID
 }
 
+// Status возвращает текущий статус заказа.
 func (o *Order) Status() Status {
 	return o.status
 }
 
+// CreatedAt возвращает время создания заказа.
 func (o *Order) CreatedAt() time.Time {
 	return o.createdAt
 }
 
+// Total вычисляет общую стоимость заказа в центах/копейках.
 func (o *Order) Total() int64 {
 	var total int64
 	for _, item := range o.items {
@@ -110,6 +125,7 @@ func (o *Order) Total() int64 {
 	return total
 }
 
+// NewItem создаёт и валидирует новую позицию заказа.
 func NewItem(sku string, qty int, priceCents int64) (Item, error) {
 	item := Item{sku, qty, priceCents}
 	if err := item.validate(); err != nil {
@@ -118,6 +134,7 @@ func NewItem(sku string, qty int, priceCents int64) (Item, error) {
 	return item, nil
 }
 
+// NewOrder создаёт новый заказ со статусом StatusCreated, генерирует ID и валидирует позиции.
 func NewOrder(customerID string, items []Item, createdAt time.Time) (*Order, error) {
 	if strings.TrimSpace(customerID) == "" {
 		return nil, ErrEmptyCustomerID

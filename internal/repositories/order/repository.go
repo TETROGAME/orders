@@ -15,23 +15,27 @@ import (
 	"github.com/gulmix/orders/internal/models/order"
 )
 
+// Ошибки уровня хранилища заказов.
 var (
 	ErrNotFound      = errors.New("not found")
 	ErrAlreadyExists = errors.New("order already exists")
 	ErrNilOrder      = errors.New("cannot save nil order")
 )
 
+// Repository хранит заказы в памяти и обеспечивает потокобезопасный доступ к ним.
 type Repository struct {
 	mu     sync.RWMutex
 	orders map[uuid.UUID]*order.Order
 }
 
+// New создаёт пустое потокобезопасное хранилище заказов.
 func New() *Repository {
 	return &Repository{
 		orders: make(map[uuid.UUID]*order.Order),
 	}
 }
 
+// Get возвращает заказ по идентификатору или ErrNotFound, если запись отсутствует.
 func (r *Repository) Get(ctx context.Context, targetID uuid.UUID) (*order.Order, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -45,6 +49,7 @@ func (r *Repository) Get(ctx context.Context, targetID uuid.UUID) (*order.Order,
 	return ord, nil
 }
 
+// Save сохраняет новый заказ в хранилище; возвращает ErrAlreadyExists при дублировании ID.
 func (r *Repository) Save(ctx context.Context, orderToSave *order.Order) error {
 	if orderToSave == nil {
 		return ErrNilOrder
